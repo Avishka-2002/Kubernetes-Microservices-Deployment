@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pulse-backend
+  labels:
+    {{- include "pulse-board.labels" . }}
+    app: pulse-backend
+spec:
+  replicas: {{ .Values.backend.replicaCount }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: {{ .Values.backend.rollingUpdate.maxSurge }}
+      maxUnavailable: {{ .Values.backend.rollingUpdate.maxUnavailable }}
+  selector:
+    matchLabels:
+      app: pulse-backend
+  template:
+    metadata:
+      labels:
+        app: pulse-backend
+    spec:
+      containers:
+        - name: backend
+          image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"
+          imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
+          env:
+            # Load from ConfigMap
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "pulse-board.fullname" . }}-backend-config
+                  key: DB_HOST
+            - name: DB_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "pulse-board.fullname" . }}-backend-config
+                  key: DB_PORT
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "pulse-board.fullname" . }}-backend-config
+                  key: DB_NAME
+            - name: REDIS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "pulse-board.fullname" . }}-backend-config
+                  key: REDIS_URL
+            - name: WORKER_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "pulse-board.fullname" . }}-backend-config
+                  key: WORKER_URL
+            # Load secret values
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "pulse-board.fullname" . }}-postgres-secret
+                  key: postgres-user
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "pulse-board.fullname" . }}-postgres-secret
+                  key: postgres-password
+          ports:
+            - containerPort: 3000
+              name: api
+          resources:
+            {{- toYaml .Values.backend.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /api/healthz
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/healthz
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            successThreshold: 1
+            failureThreshold: 3

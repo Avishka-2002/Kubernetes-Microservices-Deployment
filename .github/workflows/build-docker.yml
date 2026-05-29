@@ -1,0 +1,39 @@
+name: Docker Images Build Verification
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-verification:
+    name: Verify Docker Builds
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Verify Frontend Build
+        uses: docker/build-push-action@v5
+        with:
+          context: ./pulse-frontend
+          file: ./pulse-frontend/Dockerfile
+          push: false # Dry-run compile check
+
+      - name: Verify Backend Build
+        uses: docker/build-push-action@v5
+        with:
+          context: ./pulse-backend
+          file: ./pulse-backend/Dockerfile
+          push: false
+
+      - name: Verify Worker Build
+        uses: docker/build-push-action@v5
+        with:
+          context: ./pulse-worker
+          file: ./pulse-worker/Dockerfile
+          push: false

@@ -1,0 +1,15 @@
+apiVersion: v2
+name: pulse-board
+description: A production-ready Helm chart to deploy the PulseBoard microservices dashboard on Kubernetes clusters.
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - kubernetes
+  - microservices
+  - docker
+  - helm
+  - dashboard
+maintainers:
+  - name: Avishka-2002
+    email: avishka@example.com

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PulseBoard | Microservices Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Ambient background glow elements -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+  <div class="bg-glow bg-glow-3"></div>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo-area">
+        <div class="pulse-logo"></div>
+        <div>
+          <h1>PulseBoard</h1>
+          <p class="subtitle">Kubernetes Microservices Deployment Platform</p>
+        </div>
+      </div>
+      <div class="k8s-cluster-badge">
+        <span class="badge-dot pulse"></span>
+        <span class="badge-text" id="cluster-status">K8s Cluster: active</span>
+      </div>
+    </header>
+
+    <!-- Main Grid Dashboard -->
+    <main class="dashboard-grid">
+      
+      <!-- Card 1: Microservices Health Overview -->
+      <section class="card glass-card" id="health-overview-card">
+        <div class="card-header">
+          <div class="card-icon">⚡</div>
+          <h2>Microservices Registry</h2>
+        </div>
+        <div class="services-list">
+          <div class="service-item" id="service-frontend">
+            <div class="service-meta">
+              <span class="service-name">pulse-frontend</span>
+              <span class="service-type">Nginx / Static</span>
+            </div>
+            <div class="service-status">
+              <span class="status-indicator healthy"></span>
+              <span class="status-label">HEALTHY</span>
+            </div>
+          </div>
+          
+          <div class="service-item" id="service-backend">
+            <div class="service-meta">
+              <span class="service-name">pulse-backend</span>
+              <span class="service-type">Node.js Express</span>
+            </div>
+            <div class="service-status">
+              <span class="status-indicator checking" id="status-backend-indicator"></span>
+              <span class="status-label" id="status-backend-label">PROBING...</span>
+            </div>
+          </div>
+
+          <div class="service-item" id="service-worker">
+            <div class="service-meta">
+              <span class="service-name">pulse-worker</span>
+              <span class="service-type">Python FastAPI</span>
+            </div>
+            <div class="service-status">
+              <span class="status-indicator checking" id="status-worker-indicator"></span>
+              <span class="status-label" id="status-worker-label">PROBING...</span>
+            </div>
+          </div>
+
+          <div class="service-item" id="service-postgres">
+            <div class="service-meta">
+              <span class="service-name">pulse-db</span>
+              <span class="service-type">PostgreSQL 15</span>
+            </div>
+            <div class="service-status">
+              <span class="status-indicator checking" id="status-db-indicator"></span>
+              <span class="status-label" id="status-db-label">PROBING...</span>
+            </div>
+          </div>
+
+          <div class="service-item" id="service-redis">
+            <div class="service-meta">
+              <span class="service-name">pulse-redis</span>
+              <span class="service-type">Redis Cache</span>
+            </div>
+            <div class="service-status">
+              <span class="status-indicator checking" id="status-redis-indicator"></span>
+              <span class="status-label" id="status-redis-label">PROBING...</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 2: Self-Healing & Pod Resilience Simulator -->
+      <section class="card glass-card" id="resilience-card">
+        <div class="card-header">
+          <div class="card-icon">🛡️</div>
+          <h2>K8s Resiliency Simulator</h2>
+        </div>
+        <div class="card-body">
+          <p class="description">
+            Kubernetes handles auto-healing via <strong>Liveness</strong> and <strong>Readiness Probes</strong>.
+            Click below to break the backend server and observe how the self-healing pod restarts.
+          </p>
+          <div class="simulation-controls">
+            <button class="btn btn-danger" id="btn-crash-backend">Simulate Backend Crash</button>
+            <button class="btn btn-secondary" id="btn-recover-backend" disabled>Trigger Auto-Recovery</button>
+          </div>
+          <div class="simulation-console" id="simulation-console">
+            <div class="console-line system">[SYSTEM]: Initializing connection monitoring...</div>
+            <div class="console-line success">[OK]: Connected to K8s Node: node-1 (Minikube)</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 3: Metrics Dashboard -->
+      <section class="card glass-card" id="metrics-card">
+        <div class="card-header">
+          <div class="card-icon">📈</div>
+          <h2>Live Cluster Telemetry</h2>
+        </div>
+        <div class="metrics-visuals">
+          <div class="metric-progress-group">
+            <div class="metric-label-row">
+              <span>CPU Utilization</span>
+              <span id="metric-cpu-val">42%</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill progress-cpu" id="metric-cpu-fill" style="width: 42%"></div>
+            </div>
+          </div>
+
+          <div class="metric-progress-group">
+            <div class="metric-label-row">
+              <span>Memory Utilization</span>
+              <span id="metric-mem-val">68%</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill progress-mem" id="metric-mem-fill" style="width: 68%"></div>
+            </div>
+          </div>
+
+          <!-- Dynamic SVG Chart -->
+          <div class="telemetry-chart-container">
+            <span class="chart-title">Request Throughput (Req/Sec)</span>
+            <svg class="telemetry-svg" viewBox="0 0 400 150">
+              <defs>
+                <linearGradient id="chart-grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--accent-primary)" stop-opacity="0.4"/>
+                  <stop offset="100%" stop-color="var(--accent-primary)" stop-opacity="0.0"/>
+                </linearGradient>
+              </defs>
+              <!-- Grid lines -->
+              <line x1="0" y1="30" x2="400" y2="30" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+              <line x1="0" y1="75" x2="400" y2="75" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+              <line x1="0" y1="120" x2="400" y2="120" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+              <!-- Plot area -->
+              <path d="" fill="url(#chart-grad)" id="chart-area" class="chart-path-transition"/>
+              <path d="" fill="none" stroke="var(--accent-primary)" stroke-width="3" id="chart-line" class="chart-path-transition"/>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 4: Database Items Store -->
+      <section class="card glass-card" id="database-card">
+        <div class="card-header">
+          <div class="card-icon">🗄️</div>
+          <h2>Data Registry (Postgres)</h2>
+        </div>
+        <div class="card-body flex-col">
+          <form class="db-form" id="db-form">
+            <input type="text" id="input-title" placeholder="Item Name (e.g. Microservice A)" required>
+            <input type="text" id="input-description" placeholder="Description" required>
+            <button class="btn btn-primary" id="btn-submit-db" type="submit">Add Log</button>
+          </form>
+          <div class="db-items-container">
+            <ul class="db-items-list" id="db-items-list">
+              <li class="db-item-empty">No entries found. Make sure backend is running.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 5: Analytics Insights (Redis + Worker) -->
+      <section class="card glass-card" id="analytics-card">
+        <div class="card-header">
+          <div class="card-icon">🔬</div>
+          <h2>FastAPI Analytics Processor</h2>
+        </div>
+        <div class="card-body flex-col">
+          <div class="worker-insights-metrics">
+            <div class="insight-stat">
+              <span class="insight-value" id="val-processed-jobs">0</span>
+              <span class="insight-label">Jobs Processed</span>
+            </div>
+            <div class="insight-stat">
+              <span class="insight-value" id="val-avg-duration">0ms</span>
+              <span class="insight-label">Avg Execution</span>
+            </div>
+          </div>
+          <div class="worker-jobs-container">
+            <div class="worker-jobs-header">Worker Queue Logs</div>
+            <div class="worker-jobs-list" id="worker-jobs-list">
+              <div class="worker-job-empty">No active jobs processed.</div>
+            </div>
+          </div>
+          <div class="worker-actions">
+            <button class="btn btn-outline" id="btn-trigger-job">Trigger Background Job</button>
+          </div>
+        </div>
+      </section>
+      
+    </main>
+
+    <!-- Footer / Infrastructure Info -->
+    <footer class="app-footer glass-card">
+      <div class="footer-left">
+        <span>Docker • Kubernetes • Helm v3 • Horizontal Pod Autoscaling (HPA)</span>
+      </div>
+      <div class="footer-right">
+        <span>Design Version: 2025.1.0</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

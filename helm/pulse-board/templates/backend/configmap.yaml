@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "pulse-board.fullname" . }}-backend-config
+  labels:
+    {{- include "pulse-board.labels" . }}
+data:
+  DB_HOST: "pulse-postgres"
+  DB_PORT: "5432"
+  DB_NAME: "{{ .Values.postgres.database }}"
+  REDIS_URL: "redis://pulse-redis:{{ .Values.redis.service.port }}"
+  WORKER_URL: "http://pulse-worker:{{ .Values.worker.service.port }}"

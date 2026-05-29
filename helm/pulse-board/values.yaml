@@ -1,0 +1,142 @@
+# Default values for pulse-board.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+# ----------------------------------------------------
+# Global Configurations
+# ----------------------------------------------------
+environment: production
+
+# Database Secrets
+postgres:
+  username: postgres
+  password: postgres_secure_pass
+  database: pulse_db
+  host: pulse-postgres
+  port: 5432
+
+# ----------------------------------------------------
+# Microservices Settings
+# ----------------------------------------------------
+
+# 1. Frontend Service (pulse-frontend)
+frontend:
+  replicaCount: 2
+  image:
+    repository: avishka2002/pulse-frontend
+    tag: latest
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+  service:
+    type: ClusterIP
+    port: 8080
+
+# 2. Backend Service (pulse-backend)
+backend:
+  replicaCount: 2
+  image:
+    repository: avishka2002/pulse-backend
+    tag: latest
+    pullPolicy: IfNotPresent
+  # Dynamic configs
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  service:
+    type: ClusterIP
+    port: 3000
+
+# 3. Worker Service (pulse-worker)
+worker:
+  replicaCount: 1
+  image:
+    repository: avishka2002/pulse-worker
+    tag: latest
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  service:
+    type: ClusterIP
+    port: 8000
+
+# 4. Redis Service
+redis:
+  image:
+    repository: redis
+    tag: 7-alpine
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+  service:
+    type: ClusterIP
+    port: 6379
+
+# 5. PostgreSQL Service
+database:
+  image:
+    repository: postgres
+    tag: 15-alpine
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  service:
+    type: ClusterIP
+    port: 5432
+
+# ----------------------------------------------------
+# Ingress Controller Config
+# ----------------------------------------------------
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+  hosts:
+    - host: pulse-board.local
+      paths:
+        - path: /
+          pathType: Prefix
+          serviceName: pulse-frontend
+          servicePort: 8080
+        - path: /api
+          pathType: Prefix
+          serviceName: pulse-backend
+          servicePort: 3000
+
+# ----------------------------------------------------
+# Horizontal Pod Autoscaling (HPA)
+# ----------------------------------------------------
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70

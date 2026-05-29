@@ -1,0 +1,104 @@
+version: '3.8'
+
+networks:
+  pulse-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
+    driver: local
+
+services:
+  # 1. PostgreSQL Persistent Storage
+  pulse-postgres:
+    image: postgres:15-alpine
+    container_name: pulse-postgres
+    networks:
+      - pulse-network
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_secure_pass
+      POSTGRES_DB: pulse_db
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pulse_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 2. Redis Caching & Queue Broker
+  pulse-redis:
+    image: redis:7-alpine
+    container_name: pulse-redis
+    networks:
+      - pulse-network
+    expose:
+      - "6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 3. Python FastAPI Analytics Worker
+  pulse-worker:
+    build:
+      context: ./pulse-worker
+      dockerfile: Dockerfile
+    container_name: pulse-worker
+    networks:
+      - pulse-network
+    environment:
+      - REDIS_URL=redis://pulse-redis:6379
+    depends_on:
+      pulse-redis:
+        condition: service_healthy
+    expose:
+      - "8000"
+
+  # 4. Express Node.js API Gateway Backend
+  pulse-backend:
+    build:
+      context: ./pulse-backend
+      dockerfile: Dockerfile
+    container_name: pulse-backend
+    networks:
+      - pulse-network
+    environment:
+      - PORT=3000
+      - DB_HOST=pulse-postgres
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres_secure_pass
+      - DB_NAME=pulse_db
+      - DB_PORT=5432
+      - REDIS_URL=redis://pulse-redis:6379
+      - WORKER_URL=http://pulse-worker:8000
+    depends_on:
+      pulse-postgres:
+        condition: service_healthy
+      pulse-redis:
+        condition: service_healthy
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/healthz').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 5. Production Nginx serving Frontend Static App & Proxying Backend
+  pulse-frontend:
+    build:
+      context: ./pulse-frontend
+      dockerfile: Dockerfile
+    container_name: pulse-frontend
+    networks:
+      - pulse-network
+    ports:
+      - "8080:8080"
+    depends_on:
+      pulse-backend:
+        condition: service_healthy

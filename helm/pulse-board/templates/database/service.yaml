@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: pulse-postgres
+  labels:
+    {{- include "pulse-board.labels" . }}
+    app: pulse-postgres
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.database.service.port }}
+      targetPort: 5432
+      protocol: TCP
+      name: postgres
+  selector:
+    app: pulse-postgres
